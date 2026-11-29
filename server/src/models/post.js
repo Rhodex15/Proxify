@@ -36,6 +36,7 @@ const postSchema = new mongoose.Schema({
         type: {
             type: String,
             enum: ["Point"],
+            default: "Point",
             required: true
         },
         coordinates: {
@@ -46,12 +47,14 @@ const postSchema = new mongoose.Schema({
 
     confirmCount: {
         type: Number,
-        default: 0
+        default: 0,
+        min: 0,
     },
 
     reportCount: {
         type: Number,
-        default: 0
+        default: 0,
+        min: 0,
     },
 
     hidden: {
