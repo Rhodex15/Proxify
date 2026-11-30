@@ -41,10 +41,19 @@ const postSchema = new mongoose.Schema({
         },
         coordinates: {
             type: [Number],
-            required: true
+            required: true,
+            validate: {
+                validator: function (coords) {
+                    if (!Array.isArray(coords) || coords.length !== 2) return false;
+                    const [lng, lat] = coords;
+                    const isValidLng = typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180;
+                    const isValidLat = typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90;
+                    return isValidLng && isValidLat;
+                },
+                message: props => `${props.value} is not a valid [longitude, latitude] coordinate pair.`
+            }
         }
     },
-
     confirmCount: {
         type: Number,
         default: 0,
