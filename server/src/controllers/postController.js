@@ -31,3 +31,14 @@ export async function createPost(req, res) {
         next(error);
     };   
 }
+export async function getNearbyPosts(req, res){
+    try{
+        const { longitude, latitude, radius } = req.validatedNearbyQuery;
+        const posts =  await Post.create({
+            
+        })
+    }
+    catch(error){
+        next(error);
+    }
+}
