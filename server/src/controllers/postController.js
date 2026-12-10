@@ -34,9 +34,24 @@ export async function createPost(req, res) {
 export async function getNearbyPosts(req, res){
     try{
         const { longitude, latitude, radius } = req.validatedNearbyQuery;
-        const posts =  await Post.create({
-            
-        })
+        const posts =  await Post.find({
+            location: {
+                $near: {
+                    $geometry: {
+                        type: "Point",
+                        coordinates: [longitude, latitude]
+                    },
+                    $maxDistance: radius * 1000
+                }
+            },
+            hidden: false,
+            expiresAt: { $gt: new Date() }
+        }).limit(50);
+        return res.status(200).json({
+            message: "Nearby posts retrieved successfully",
+            count: posts.length,
+            data: posts
+        });
     }
     catch(error){
         next(error);
