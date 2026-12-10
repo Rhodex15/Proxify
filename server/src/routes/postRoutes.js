@@ -11,5 +11,10 @@ router.post(
     validatePost,
     createPost
 );
+router.get(
+    "/nearby",
+    validateNearbyPosts,
+    getNearbyPosts
+);
 
 export default router;
