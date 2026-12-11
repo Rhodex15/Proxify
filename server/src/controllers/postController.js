@@ -57,3 +57,38 @@ export async function getNearbyPosts(req, res){
         next(error);
     }
 }
+
+export async function updatePost(req, res, next) {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+
+        // Find a post belonging to the authenticated user
+        const post = await Post.findOne({
+            _id: id,
+            author: userId,
+            hidden: false,
+            expiresAt: { $gt: new Date() }
+        });
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found or you are not authorized to edit it"
+            });
+        }
+
+        // Apply only validated fields
+        post.set(req.validatedPost);
+
+        // Save changes
+        await post.save();
+
+        return res.status(200).json({
+            message: "Post updated successfully",
+            data: post
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
