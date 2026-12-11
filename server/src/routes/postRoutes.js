@@ -16,5 +16,11 @@ router.get(
     validateNearbyPosts,
     getNearbyPosts
 );
+router.patch(
+    "/:id",
+    authMiddleware,
+    validateUpdatePost,
+    updatePost
+);
 
 export default router;
