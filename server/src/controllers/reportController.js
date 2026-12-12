@@ -74,3 +74,56 @@ export async function reportPost(req, res, next) {
         await session.endSession();
     }
 }
+
+export async function removeReport(req, res, next) {
+    const session = await mongoose.startSession();
+
+    try {
+        const postId = req.params.id;
+        const userId = req.user.id;
+
+        await session.withTransaction(async () => {
+
+            // 1. Find and delete the user's report
+            const report = await Report.findOneAndDelete({
+                post: postId,
+                user: userId
+            }, { session });
+
+            if (!report) {
+                const error = new Error(
+                    "You have not reported this post"
+                );
+                error.statusCode = 404;
+                throw error;
+            }
+
+            // 2. Decrement the report count
+            const result = await Post.updateOne(
+                {
+                    _id: postId,
+                    reportCount: { $gt: 0 }
+                },
+                {
+                    $inc: { reportCount: -1 }
+                },
+                { session }
+            );
+
+            if (result.modifiedCount !== 1) {
+                throw new Error("Could not update report count");
+            }
+        });
+
+        return res.status(200).json({
+            message: "Report removed successfully"
+        });
+
+    } catch (error) {
+        next(error);
+
+    } finally {
+        await session.endSession();
+    }
+}
+
