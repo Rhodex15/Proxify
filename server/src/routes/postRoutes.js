@@ -22,5 +22,10 @@ router.patch(
     validateUpdatePost,
     updatePost
 );
+router.delete(
+    "/:id",
+    authMiddleware,
+    deletePost
+);
 
 export default router;
