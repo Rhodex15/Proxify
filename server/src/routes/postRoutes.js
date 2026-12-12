@@ -10,6 +10,7 @@ import { deletePost } from "../controllers/postController.js";
 import { confirmPost, removeConfirmation } from "../controllers/confirmationController.js";
 import { validateReport } from "../validators/reportValidator.js";
 import { reportPost } from "../controllers/reportController.js";
+import { removeReport } from "../controllers/reportController.js";
 
 const router = express.Router()
 
@@ -50,6 +51,11 @@ router.post(
     protect,
     validateReport,
     reportPost
+);
+router.delete(
+    "/:id/report",
+    protect,
+    removeReport
 );
 
 export default router;
