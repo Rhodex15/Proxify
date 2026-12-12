@@ -7,6 +7,7 @@ import { getNearbyPosts } from "../controllers/postController.js";
 import { validateUpdatePost } from "../validators/updatePostValidator.js";
 import { updatePost } from "../controllers/postController.js";
 import { deletePost } from "../controllers/postController.js";
+import { confirmPost, removeConfirmation } from "../controllers/confirmationController.js";
 
 const router = express.Router()
 
@@ -31,6 +32,16 @@ router.delete(
     "/:id",
     protect,
     deletePost
+);
+router.post(
+    "/:id/confirm",
+    protect,
+    confirmPost
+);
+router.delete(
+    "/:id/confirm",
+    protect,
+    removeConfirmation
 );
 
 export default router;
