@@ -2,6 +2,11 @@ import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
 import { validatePost } from "../validators/postValidator.js";
 import { createPost } from "../controllers/postController.js";
+import { validateNearbyPosts } from "../validators/nearbyPostsValidator.js";
+import { getNearbyPosts } from "../controllers/postController.js";
+import { validateUpdatePost } from "../validators/updatePostValidator.js";
+import { updatePost } from "../controllers/postController.js";
+import { deletePost } from "../controllers/postController.js";
 
 const router = express.Router()
 
@@ -18,13 +23,13 @@ router.get(
 );
 router.patch(
     "/:id",
-    authMiddleware,
+    protect,
     validateUpdatePost,
     updatePost
 );
 router.delete(
     "/:id",
-    authMiddleware,
+    protect,
     deletePost
 );
 
