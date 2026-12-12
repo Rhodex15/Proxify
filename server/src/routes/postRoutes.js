@@ -8,6 +8,8 @@ import { validateUpdatePost } from "../validators/updatePostValidator.js";
 import { updatePost } from "../controllers/postController.js";
 import { deletePost } from "../controllers/postController.js";
 import { confirmPost, removeConfirmation } from "../controllers/confirmationController.js";
+import { validateReport } from "../validators/reportValidator.js";
+import { reportPost } from "../controllers/reportController.js";
 
 const router = express.Router()
 
@@ -42,6 +44,12 @@ router.delete(
     "/:id/confirm",
     protect,
     removeConfirmation
+);
+router.post(
+    "/:id/report",
+    protect,
+    validateReport,
+    reportPost
 );
 
 export default router;
