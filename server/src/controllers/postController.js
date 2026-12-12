@@ -92,3 +92,28 @@ export async function updatePost(req, res, next) {
         next(error);
     }
 }
+
+export async function deletePost(req, res, next) {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+
+        const post = await Post.findOneAndDelete({
+            _id: id,
+            author: userId
+        });
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found or you are not authorized to delete it"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Post deleted successfully"
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
