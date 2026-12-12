@@ -74,7 +74,31 @@ const postSchema = new mongoose.Schema({
     expiresAt: {
         type: Date,
         required: true
+    },
+
+    moderationStatus: {
+        type: String,
+        enum: ["not_flagged", "pending_review", "reviewed"],
+        default: "not_flagged"
+    },
+
+    moderationReason: {
+        type: String,
+        trim: true,
+        default: null
+    },
+
+    moderatedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
+
+    moderatedAt: {
+        type: Date,
+        default: null
     }
+
 
 }, { timestamps: true });
 
