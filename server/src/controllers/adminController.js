@@ -90,4 +90,45 @@ export async function getReportDetails(req, res, next) {
     } catch (error) {
         next(error);
     }
+};
+
+import Post from "../models/post.js";
+
+export async function moderatePost(req, res, next) {
+    try {
+        const { id } = req.params;
+        const { decision, reason } = req.validatedModeration;
+
+        const post = await Post.findOne({
+            _id: id,
+            moderationStatus: "pending_review"
+        });
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found or already reviewed"
+            });
+        }
+
+        post.moderationStatus = "reviewed";
+        post.moderationReason = reason;
+        post.moderatedBy = req.user.id;
+        post.moderatedAt = new Date();
+
+        if (decision === "approve") {
+            post.hidden = false;
+        } else {
+            post.hidden = true;
+        }
+
+        await post.save();
+
+        return res.status(200).json({
+            message: `Post ${decision === "approve" ? "approved" : "hidden"} successfully`,
+            data: post
+        });
+
+    } catch (error) {
+        next(error);
+    }
 }
