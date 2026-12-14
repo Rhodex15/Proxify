@@ -1,4 +1,4 @@
-import Post from '../models/Post.js';
+import Post from '../models/post.js';
 
 export async function createPost(req, res) {
     try {
@@ -94,26 +94,47 @@ export async function updatePost(req, res, next) {
 }
 
 export async function deletePost(req, res, next) {
+    const session = await mongoose.startSession();
+
     try {
         const { id } = req.params;
         const userId = req.user.id;
 
-        const post = await Post.findOneAndDelete({
-            _id: id,
-            author: userId
+        await session.withTransaction(async () => {
+
+            // 1. Find and delete the post if the user owns it
+            const post = await Post.findOneAndDelete({
+                _id: id,
+                author: userId
+            }).session(session);
+
+            if (!post) {
+                const error = new Error(
+                    "Post not found or you are not authorized to delete it"
+                );
+                error.statusCode = 404;
+                throw error;
+            }
+
+            // 2. Delete all confirmations associated with the post
+            await Confirmation.deleteMany({
+                post: post._id
+            }).session(session);
+
+            // 3. Delete all reports associated with the post
+            await Report.deleteMany({
+                post: post._id
+            }).session(session);
+
         });
 
-        if (!post) {
-            return res.status(404).json({
-                message: "Post not found or you are not authorized to delete it"
-            });
-        }
-
         return res.status(200).json({
-            message: "Post deleted successfully"
+            message: "Post and associated records deleted successfully"
         });
 
     } catch (error) {
         next(error);
+    } finally {
+        await session.endSession();
     }
 }
