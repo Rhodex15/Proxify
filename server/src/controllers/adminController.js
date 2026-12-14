@@ -59,3 +59,35 @@ export async function getPendingReports(req, res, next) {
         next(error);
     }
 }
+
+export async function getReportDetails(req, res, next) {
+    try {
+        const { id } = req.params;
+
+        const post = await Post.findOne({
+            _id: id,
+            moderationStatus: "pending_review"
+        }).populate("author", "username");
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Reported post not found"
+            });
+        }
+
+        const reports = await Report.find({ post: post._id })
+            .populate("user", "username")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            message: "Report details retrieved successfully",
+            data: {
+                post,
+                reports
+            }
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
