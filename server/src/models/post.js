@@ -105,6 +105,6 @@ const postSchema = new mongoose.Schema({
 postSchema.index({ location: "2dsphere" });
 postSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-const Post = mongoose.model("Post", postSchema);
+const Post =  mongoose.models.Post || mongoose.model("Post", postSchema);
 
 export default Post;
