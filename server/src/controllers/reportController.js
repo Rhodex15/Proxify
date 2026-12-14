@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
-import Post from "../models/Post.js";
+import Post from "../models/post.js";
 import Report from "../models/report.js";
+
+const REPORT_THRESHOLD = 3;
 
 export async function reportPost(req, res, next) {
     const session = await mongoose.startSession();
@@ -25,7 +27,7 @@ export async function reportPost(req, res, next) {
                 throw error;
             }
 
-            // 2. Prevent reporting your own post
+            // 2. Prevent self-reporting
             if (post.author.toString() === userId.toString()) {
                 const error = new Error("You cannot report your own post");
                 error.statusCode = 403;
@@ -40,7 +42,7 @@ export async function reportPost(req, res, next) {
             }], { session });
 
             // 4. Increment the report count
-            const result = await Post.updateOne(
+            const updatedPost = await Post.findOneAndUpdate(
                 {
                     _id: postId,
                     hidden: false,
@@ -49,11 +51,30 @@ export async function reportPost(req, res, next) {
                 {
                     $inc: { reportCount: 1 }
                 },
-                { session }
+                {
+                    new: true,
+                    session
+                }
             );
 
-            if (result.modifiedCount !== 1) {
+            if (!updatedPost) {
                 throw new Error("Could not update report count");
+            }
+
+            // 5. Check whether the moderation threshold is reached
+            if (
+                updatedPost.reportCount >= REPORT_THRESHOLD &&
+                updatedPost.moderationStatus !== "pending_review"
+            ) {
+                await Post.updateOne(
+                    { _id: postId },
+                    {
+                        $set: {
+                            moderationStatus: "pending_review"
+                        }
+                    },
+                    { session }
+                );
             }
         });
 
@@ -74,6 +95,7 @@ export async function reportPost(req, res, next) {
         await session.endSession();
     }
 }
+
 
 export async function removeReport(req, res, next) {
     const session = await mongoose.startSession();
