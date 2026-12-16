@@ -7,8 +7,8 @@ import cors from 'cors';
 import authRoutes from "./src/routes/authRoutes.js";
 import postRoutes from "./src/routes/postRoutes.js";
 import { startUSGSJob } from "./src/jobs/usgsJob.js";
-import externalEventRoutes from "./routes/externalEventRoutes.js";
-import mapRoutes from "./routes/mapRoutes.js";
+import externalEventRoutes from "./src/routes/externalEventRoutes.js";
+import mapRoutes from "./src/routes/mapRoutes.js";
 
 
 const app = express();
