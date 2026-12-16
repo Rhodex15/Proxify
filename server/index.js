@@ -7,6 +7,7 @@ import cors from 'cors';
 import authRoutes from "./src/routes/authRoutes.js";
 import postRoutes from "./src/routes/postRoutes.js";
 import { startUSGSJob } from "./src/jobs/usgsJob.js";
+import externalEventRoutes from "./routes/externalEventRoutes.js";
 
 
 const app = express();
@@ -17,6 +18,7 @@ startUSGSJob();
 
 app.use("/api/auth", authRoutes);
 app.use("/api/posts", postRoutes);
+app.use("/api/external-events", externalEventRoutes);
 app.get('/', (req, res) => {
     res.send('Hello World!');
 });
