@@ -1,5 +1,10 @@
 import { Marker, Popup } from "react-leaflet";
 
+import {
+    communityIcon,
+    externalIcon
+} from "./map/mapIcons.js";
+
 function EventMarkers({ communityPosts, externalEvents }) {
     return (
         <>
@@ -10,10 +15,11 @@ function EventMarkers({ communityPosts, externalEvents }) {
                         post.location.coordinates[1],
                         post.location.coordinates[0]
                     ]}
+                    icon={communityIcon}
                 >
                     <Popup>
                         <strong>Community Report</strong>
-                        <p>{post.category}</p>
+                        <p>Category: {post.category}</p>
                         <p>{post.text}</p>
                         <small>
                             By {post.author?.username || "Unknown user"}
@@ -29,14 +35,14 @@ function EventMarkers({ communityPosts, externalEvents }) {
                         event.location.coordinates[1],
                         event.location.coordinates[0]
                     ]}
+                    icon={externalIcon}
                 >
                     <Popup>
                         <strong>External Event</strong>
                         <p>{event.title}</p>
                         <p>Category: {event.category}</p>
-                        <p>
-                            Source: {event.source}
-                        </p>
+                        <p>Source: {event.source}</p>
+
                         <a
                             href={event.sourceUrl}
                             target="_blank"
