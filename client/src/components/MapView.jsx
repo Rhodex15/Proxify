@@ -6,7 +6,7 @@ import {
 
 import { getNearbyMapData } from "../services/mapService.js";
 import EventMarkers from "./EventMarkers.jsx";
-import MapLegend from "./map/MapLegend.jsx";
+import MapLegend from "./map/mapLegend.jsx";
 
 function MapView() {
     const [mapData, setMapData] = useState({
