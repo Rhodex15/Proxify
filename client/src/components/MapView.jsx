@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
     MapContainer,
@@ -8,9 +8,9 @@ import {
 
 import { getNearbyMapData } from "../services/mapService.js";
 import EventMarkers from "./EventMarkers.jsx";
-import MapLegend from "./map/mapLegend.jsx";
+import MapLegend from "./map/MapLegend.jsx";
+import MapViewportListener from "./map/MapViewportListener.jsx";
 
-// Changes the map centre when the user's location is detected.
 function MapRecenter({ center }) {
     const map = useMap();
 
@@ -35,10 +35,12 @@ function MapView() {
     const [locationStatus, setLocationStatus] = useState("detecting");
     const [error, setError] = useState(null);
 
-    useEffect(() => {
-        let cancelled = false;
+    const requestId = useRef(0);
 
-        async function fetchMapData(longitude, latitude) {
+    const fetchMapData = useCallback(
+        async (longitude, latitude, radius) => {
+            const currentRequest = ++requestId.current;
+
             try {
                 setLoading(true);
                 setError(null);
@@ -46,53 +48,48 @@ function MapView() {
                 const data = await getNearbyMapData(
                     longitude,
                     latitude,
-                    50
+                    radius
                 );
 
-                if (!cancelled) {
-                    setMapData(data);
-                }
-            } catch (err) {
-                console.error("Map data error:", err);
+                // Ignore outdated responses
+                if (currentRequest !== requestId.current) return;
 
-                if (!cancelled) {
-                    setError("Unable to load nearby information.");
-                }
+                setMapData(data);
+            } catch (err) {
+                if (currentRequest !== requestId.current) return;
+
+                console.error("Map data error:", err);
+                setError("Unable to load nearby information.");
             } finally {
-                if (!cancelled) {
+                if (currentRequest === requestId.current) {
                     setLoading(false);
                 }
             }
-        }
+        },
+        []
+    );
 
+    useEffect(() => {
         if (!navigator.geolocation) {
             setLocationStatus("unavailable");
-            setLoading(false);
             return;
         }
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                if (cancelled) return;
-
                 const { latitude, longitude } = position.coords;
 
                 setMapCenter([latitude, longitude]);
                 setLocationStatus("located");
-
-                fetchMapData(longitude, latitude);
             },
 
             (locationError) => {
-                if (cancelled) return;
-
                 console.warn(
                     "Location detection failed:",
                     locationError.message
                 );
 
                 setLocationStatus("denied");
-                setLoading(false);
             },
 
             {
@@ -101,10 +98,6 @@ function MapView() {
                 maximumAge: 60000
             }
         );
-
-        return () => {
-            cancelled = true;
-        };
     }, []);
 
     return (
@@ -118,19 +111,14 @@ function MapView() {
             )}
 
             {locationStatus === "denied" && (
-                <p>
-                    Location unavailable. Showing the global map.
-                    Enable location permission to see nearby information.
-                </p>
+                <p>Location unavailable. Showing the global map.</p>
             )}
 
             {locationStatus === "unavailable" && (
-                <p>
-                    Your browser does not support location detection.
-                </p>
+                <p>Your browser does not support location detection.</p>
             )}
 
-            {loading && <p>Loading nearby information...</p>}
+            {loading && <p>Loading map information...</p>}
 
             {error && <p>{error}</p>}
 
@@ -150,6 +138,10 @@ function MapView() {
                     />
 
                     <MapRecenter center={mapCenter} />
+
+                    <MapViewportListener
+                        onViewportChange={fetchMapData}
+                    />
 
                     <EventMarkers
                         communityPosts={mapData.communityPosts}
