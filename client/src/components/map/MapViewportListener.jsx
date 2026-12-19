@@ -1,60 +1,41 @@
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useMap, useMapEvents } from "react-leaflet";
 
 function MapViewportListener({ onViewportChange }) {
     const map = useMap();
     const timerRef = useRef(null);
 
-    const fetchVisibleArea = () => {
+    const fetchVisibleArea = useCallback(() => {
         const bounds = map.getBounds();
-        const center = map.getCenter();
 
-        // Calculate distance to all four visible corners
-        const corners = [
-            bounds.getNorthEast(),
-            bounds.getNorthWest(),
-            bounds.getSouthEast(),
-            bounds.getSouthWest()
-        ];
+        const west = bounds.getWest();
+        const south = bounds.getSouth();
+        const east = bounds.getEast();
+        const north = bounds.getNorth();
 
-        const maxDistance = Math.max(
-            ...corners.map(corner => map.distance(center, corner))
-        );
+        onViewportChange(west, south, east, north);
+    }, [map, onViewportChange]);
 
-        // Convert metres to kilometres
-        const radius = Math.min(
-            5000,
-            Math.max(1, Math.ceil(maxDistance / 1000))
-        );
-
-        onViewportChange(
-            center.lng,
-            center.lat,
-            radius
-        );
-    };
-
-    const scheduleFetch = () => {
+    const scheduleFetch = useCallback(() => {
         clearTimeout(timerRef.current);
 
         timerRef.current = setTimeout(() => {
             fetchVisibleArea();
         }, 400);
-    };
+    }, [fetchVisibleArea]);
 
     useMapEvents({
         moveend: scheduleFetch
     });
 
-    // Fetch the initial visible area too
     useEffect(() => {
         scheduleFetch();
 
         return () => {
             clearTimeout(timerRef.current);
         };
-    }, []);
+    }, [scheduleFetch]);
 
     return null;
 }

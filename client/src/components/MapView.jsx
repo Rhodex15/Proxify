@@ -37,67 +37,40 @@ function MapView() {
 
     const requestId = useRef(0);
 
-    const fetchMapData = useCallback(
-        async (longitude, latitude, radius) => {
-            const currentRequest = ++requestId.current;
+    const fetchMapData = useCallback(async (
+        west,
+        south,
+        east,
+        north
+    ) => {
+        const currentRequest = ++requestId.current;
 
-            try {
-                setLoading(true);
-                setError(null);
+        try {
+            setLoading(true);
+            setError(null);
 
-                const data = await getNearbyMapData(
-                    longitude,
-                    latitude,
-                    radius
-                );
+            const data = await getNearbyMapData(
+                west,
+                south,
+                east,
+                north
+            );
 
-                // Ignore outdated responses
-                if (currentRequest !== requestId.current) return;
+            if (currentRequest !== requestId.current) return;
 
-                setMapData(data);
-            } catch (err) {
-                if (currentRequest !== requestId.current) return;
+            setMapData(data);
 
-                console.error("Map data error:", err);
-                setError("Unable to load nearby information.");
-            } finally {
-                if (currentRequest === requestId.current) {
-                    setLoading(false);
-                }
+        } catch (error) {
+            if (currentRequest !== requestId.current) return;
+
+            console.error("Map data error:", error);
+            setError("Unable to load map data.");
+
+        } finally {
+            if (currentRequest === requestId.current) {
+                setLoading(false);
             }
-        },
-        []
-    );
-
-    useEffect(() => {
-        if (!navigator.geolocation) {
-            setLocationStatus("unavailable");
-            return;
         }
-
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const { latitude, longitude } = position.coords;
-
-                setMapCenter([latitude, longitude]);
-                setLocationStatus("located");
-            },
-
-            (locationError) => {
-                console.warn(
-                    "Location detection failed:",
-                    locationError.message
-                );
-
-                setLocationStatus("denied");
-            },
-
-            {
-                enableHighAccuracy: false,
-                timeout: 10000,
-                maximumAge: 60000
-            }
-        );
     }, []);
 
     return (
