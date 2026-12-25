@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import MapView from "./components/MapView.jsx";
 import api from "./services/api.js";
 import { confirmPost, createPost, login, register, reportPost } from "./services/proxifyService.js";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import LandingPage from "./pages/LandingPage.jsx";
 
 const CATEGORIES = ["All nearby", "Traffic", "Flooding", "Power", "Events", "Deals", "Other"];
 const distanceKm = (coordinates, point) => {
@@ -63,7 +65,7 @@ function PostCard({ post, onConfirm, onReport, user }) {
     return <article className="feed-card"><div className="feed-card-top"><span className={`category-pill ${categoryClass(category)}`}>{category}</span><span className="post-age">{ago(post.createdAt || post.occurredAt)}</span></div><p className="post-copy">{post.text || post.description || post.title}</p><div className="post-meta"><span>◉ {post.author?.username || post.source || "Proxify data"}</span>{post.expiresAt && <span>Expires {new Date(post.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}</div><div className="feed-actions">{post._id && <button className="confirm-button" onClick={() => onConfirm(post)} disabled={!user}>✓ Still happening <strong>{post.confirmCount || 0}</strong></button>}{post._id && <button className="report-button" onClick={() => onReport(post)}>⚑ Report</button>}{post.sourceUrl && <a className="source-link" href={post.sourceUrl} target="_blank" rel="noreferrer">Source ↗</a>}</div></article>;
 }
 
-function App() {
+function ProxifyApp() {
     const [mapData, setMapData] = useState({ communityPosts: [], externalEvents: [] });
     const [category, setCategory] = useState("All nearby");
     const [search, setSearch] = useState("");
@@ -111,6 +113,18 @@ function App() {
 
     return <div className="app-shell"><header className="topbar"><a className="brand" href="#top"><span className="brand-mark">⌁</span><span>Proxify</span></a><div className="location-chip"><span>⌖</span><span>{locationLabel}</span><i /> <small>{mapData.communityPosts.length + mapData.externalEvents.length} visible updates</small></div><label className="global-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search streets, events, updates…" /></label><div className="top-actions"><button className="button-primary post-button" onClick={() => user ? setComposerOpen(true) : setAuthOpen(true)}>＋ <span>Post update</span></button>{user ? <button className="avatar-button" title="Sign out" onClick={signOut}>{user.username?.slice(0, 2).toUpperCase() || "ME"}</button> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in</button>}</div></header>
         <main className="workspace"><section className="feed-panel"><div className="feed-heading"><div><span className="eyebrow">YOUR AREA, UP TO DATE</span><h1>What's happening nearby?</h1><p className="muted">Local knowledge. Global awareness.</p></div><span className="live-indicator"><i /> MAP ACTIVE</span></div><div className="filter-panel"><div className="category-filters">{CATEGORIES.map((item) => <button key={item} className={`filter-chip ${category === item ? "active" : ""}`} onClick={() => setCategory(item)}>{item}</button>)}</div><div className="feed-tools"><label className="radius-control">Radius <input type="range" min="1" max="50" step="1" value={radius} onChange={(e) => setRadius(Number(e.target.value))} /><strong>{radius} km</strong></label><div className="sort-switch"><button className={sort === "nearest" ? "selected" : ""} onClick={() => setSort("nearest")}>Nearest</button><button className={sort === "newest" ? "selected" : ""} onClick={() => setSort("newest")}>Newest</button><button className={sort === "confirmed" ? "selected" : ""} onClick={() => setSort("confirmed")}>Confirmed</button></div></div></div><div className="feed-list">{filteredItems.length ? filteredItems.map((post) => <PostCard key={post._id || `${post.source}-${post.externalId}`} post={post} user={user} onConfirm={handleConfirm} onReport={handleReport} />) : <div className="empty-state"><span>⌖</span><h3>No updates in this view</h3><p>Move the map, change the category, or try another search.</p></div>}</div></section><section className="map-panel"><div className="map-panel-heading"><div><span className="eyebrow">EXPLORE THE WORLD</span><h2>Interactive neighborhood map</h2></div><button className="map-control" onClick={() => setRecenterSignal((value) => value + 1)} title="Recenter on your location">◎ My location</button></div><MapView onDataChange={handleData} recenterSignal={recenterSignal} onLocationChange={setLocationLabel} onUserLocation={setUserCoords} /></section></main><footer className="app-footer"><span>Proxify · Community updates, verified together.</span><span>External information is attributed to its original source.</span></footer>{notice && <div className="toast" role="status">{notice}</div>}{authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSuccess={(nextUser) => { setUser(nextUser); setNotice(`Welcome, ${nextUser.username}.`); }} />}{composerOpen && <Composer user={user} onClose={() => setComposerOpen(false)} onPublish={handlePublish} />}</div>;
+}
+
+function App() {
+    return (
+        <BrowserRouter>
+            <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/app" element={<ProxifyApp />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </BrowserRouter>
+    );
 }
 
 export default App;
