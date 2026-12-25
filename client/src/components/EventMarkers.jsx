@@ -1,4 +1,6 @@
+
 import { Marker, Popup } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
 
 import {
     communityIcon,
@@ -7,7 +9,7 @@ import {
 
 function EventMarkers({ communityPosts, externalEvents }) {
     return (
-        <>
+        <MarkerClusterGroup chunkedLoading>
             {communityPosts.map(post => (
                 <Marker
                     key={`post-${post._id}`}
@@ -43,17 +45,19 @@ function EventMarkers({ communityPosts, externalEvents }) {
                         <p>Category: {event.category}</p>
                         <p>Source: {event.source}</p>
 
-                        <a
-                            href={event.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            View original source
-                        </a>
+                        {event.sourceUrl && (
+                            <a
+                                href={event.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                View original source
+                            </a>
+                        )}
                     </Popup>
                 </Marker>
             ))}
-        </>
+        </MarkerClusterGroup>
     );
 }
 
