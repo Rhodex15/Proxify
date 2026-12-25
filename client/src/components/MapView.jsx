@@ -37,6 +37,38 @@ function MapView() {
 
     const requestId = useRef(0);
 
+    // Detect user's geographical location
+    useEffect(() => {
+        if (!navigator.geolocation) {
+            setLocationStatus("unavailable");
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const { latitude, longitude } = position.coords;
+
+                setMapCenter([latitude, longitude]);
+                setLocationStatus("located");
+            },
+            (error) => {
+                console.error("Geolocation error:", error);
+
+                if (error.code === error.PERMISSION_DENIED) {
+                    setLocationStatus("denied");
+                } else {
+                    setLocationStatus("unavailable");
+                }
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 60000
+            }
+        );
+    }, []);
+
+    // Fetch data inside the visible map boundaries
     const fetchMapData = useCallback(async (
         west,
         south,
@@ -84,11 +116,11 @@ function MapView() {
             )}
 
             {locationStatus === "denied" && (
-                <p>Location unavailable. Showing the global map.</p>
+                <p>Location permission denied. Showing the global map.</p>
             )}
 
             {locationStatus === "unavailable" && (
-                <p>Your browser does not support location detection.</p>
+                <p>Location unavailable. Showing the global map.</p>
             )}
 
             {loading && <p>Loading map information...</p>}
@@ -110,7 +142,9 @@ function MapView() {
                         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     />
 
-                    <MapRecenter center={mapCenter} />
+                    {locationStatus === "located" && (
+                        <MapRecenter center={mapCenter} />
+                    )}
 
                     <MapViewportListener
                         onViewportChange={fetchMapData}
