@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Post from '../models/Post.js';
+import Post from '../models/post.js';
 import Confirmation from "../models/confirmation.js";
 
 export async function confirmPost(req, res, next) {

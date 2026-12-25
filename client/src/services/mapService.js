@@ -1,21 +1,8 @@
-import axios from "axios";
+import api from "./api.js";
 
-const API_URL = "http://localhost:3000/api";
-
-export async function getNearbyMapData(
-    west,
-    south,
-    east,
-    north
-) {
-    const response = await axios.get(`${API_URL}/map/nearby`, {
-        params: {
-            west,
-            south,
-            east,
-            north
-        }
+export async function getNearbyMapData(west, south, east, north, zoom = 2) {
+    const response = await api.get("/map/nearby", {
+        params: { west, south, east, north, zoom },
     });
-
     return response.data.data;
 }

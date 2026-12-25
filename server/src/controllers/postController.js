@@ -1,6 +1,9 @@
-import Post from '../models/post.js';
+import mongoose from "mongoose";
+import Post from "../models/post.js";
+import Confirmation from "../models/confirmation.js";
+import Report from "../models/report.js";
 
-export async function createPost(req, res) {
+export async function createPost(req, res, next) {
     try {
         const { category, text, imageUrl, location } = req.validatedPost;
 
@@ -25,13 +28,10 @@ export async function createPost(req, res) {
     }
     catch(error){
         console.error("Failed to create task:", error);
-        res.status(500).json({
-            message: error.message
-        })
         next(error);
     };   
 }
-export async function getNearbyPosts(req, res){
+export async function getNearbyPosts(req, res, next){
     try{
         const { longitude, latitude, radius } = req.validatedNearbyQuery;
         const posts =  await Post.find({

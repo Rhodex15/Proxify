@@ -92,8 +92,6 @@ export async function getReportDetails(req, res, next) {
     }
 };
 
-import Post from "../models/post.js";
-
 export async function moderatePost(req, res, next) {
     try {
         const { id } = req.params;

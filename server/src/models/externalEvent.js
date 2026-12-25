@@ -81,9 +81,6 @@ externalEventSchema.index({ location: "2dsphere" });
 // Support chronological event queries
 externalEventSchema.index({ occurredAt: -1 });
 
-const ExternalEvent = mongoose.model(
-    "ExternalEvent",
-    externalEventSchema
-);
+const ExternalEvent = mongoose.models.ExternalEvent || mongoose.model("ExternalEvent", externalEventSchema);
 
 export default ExternalEvent;
