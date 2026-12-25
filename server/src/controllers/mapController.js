@@ -1,85 +1,75 @@
 import Post from "../models/post.js";
 import ExternalEvent from "../models/externalEvent.js";
 
-export async function getNearbyMapData(req, res, next) {
+export const getNearbyMapData = async (req, res) => {
     try {
-        const { longitude, latitude, radius } =
-            req.validatedMapQuery;
+        const { west, south, east, north } = req.mapBounds;
 
-        const maxDistance = radius * 1000;
+        // Create a GeoJSON polygon representing the visible map area
+        const visibleArea = {
+            type: "Polygon",
+            coordinates: [[
+                [west, south],
+                [east, south],
+                [east, north],
+                [west, north],
+                [west, south]
+            ]]
+        };
 
-        const coordinates = [longitude, latitude];
-
-        const twentyFourHoursAgo = new Date(
+        // Only show recent external events (last 24 hours)
+        const last24Hours = new Date(
             Date.now() - 24 * 60 * 60 * 1000
         );
 
-        // Query 1: Community posts
-        const communityPostsPromise = Post.find({
-            hidden: false,
-            expiresAt: { $gt: new Date() },
-            location: {
-                $near: {
-                    $geometry: {
-                        type: "Point",
-                        coordinates
-                    },
-                    $maxDistance: maxDistance
-                }
-            }
-        })
-            .select(
-                "author category text imageUrl location confirmCount reportCount createdAt expiresAt"
-            )
-            .populate("author", "username")
-            .limit(50)
-            .lean();
+        // Retrieve community posts and external events simultaneously
+        const [communityPosts, externalEvents] = await Promise.all([
+            Post.find({
+                location: {
+                    $geoWithin: {
+                        $geometry: visibleArea
+                    }
+                },
+                hidden: false,
+                expiresAt: { $gt: new Date() }
+            })
+                .populate("author", "username")
+                .limit(50)
+                .lean(),
 
-        // Query 2: External events
-        const externalEventsPromise = ExternalEvent.find({
-            occurredAt: { $gte: twentyFourHoursAgo },
-            location: {
-                $near: {
-                    $geometry: {
-                        type: "Point",
-                        coordinates
-                    },
-                    $maxDistance: maxDistance
-                }
-            }
-        })
-            .select(
-                "source externalId category title description location occurredAt sourceUrl fetchedAt metadata"
-            )
-            .limit(50)
-            .lean();
-
-        // Execute both queries concurrently
-        const [communityPosts, externalEvents] =
-            await Promise.all([
-                communityPostsPromise,
-                externalEventsPromise
-            ]);
+            ExternalEvent.find({
+                location: {
+                    $geoWithin: {
+                        $geometry: visibleArea
+                    }
+                },
+                occurredAt: { $gte: last24Hours }
+            })
+                .select(
+                    "source externalId category title description location occurredAt sourceUrl"
+                )
+                .limit(50)
+                .lean()
+        ]);
 
         return res.status(200).json({
-            message: "Nearby information retrieved successfully",
-            search: {
-                longitude,
-                latitude,
-                radius
-            },
+            success: true,
             data: {
                 communityPosts,
-                externalEvents
-            },
-            counts: {
-                communityPosts: communityPosts.length,
-                externalEvents: externalEvents.length,
-                total: communityPosts.length + externalEvents.length
+                externalEvents,
+                counts: {
+                    communityPosts: communityPosts.length,
+                    externalEvents: externalEvents.length
+                }
             }
         });
 
     } catch (error) {
-        next(error);
+        console.error("Map controller error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve map data."
+        });
     }
-}
+};

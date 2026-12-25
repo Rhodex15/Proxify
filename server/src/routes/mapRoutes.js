@@ -5,14 +5,14 @@ import {
 } from "../controllers/mapController.js";
 
 import {
-    validateMapQuery
+    mapValidator
 } from "../validators/mapValidator.js";
 
 const router = express.Router();
 
 router.get(
     "/nearby",
-    validateMapQuery,
+    mapValidator,
     getNearbyMapData
 );
 

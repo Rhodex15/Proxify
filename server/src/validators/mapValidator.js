@@ -1,31 +1,33 @@
-
 import { z } from "zod";
 
-const mapQuerySchema = z.object({
-    longitude: z.coerce.number()
-        .min(-180)
-        .max(180),
+export const mapValidator = (req, res, next) => {
+    const schema = z.object({
+        west: z.coerce.number().min(-180).max(180),
+        south: z.coerce.number().min(-90).max(90),
+        east: z.coerce.number().min(-180).max(180),
+        north: z.coerce.number().min(-90).max(90)
+    }).strict();
 
-    latitude: z.coerce.number()
-        .min(-90)
-        .max(90),
-
-    radius: z.coerce.number()
-        .positive()
-        .max(5000)
-        .default(50)
-}).strict();
-
-export function validateMapQuery(req, res, next) {
-    const result = mapQuerySchema.safeParse(req.query);
+    const result = schema.safeParse(req.query);
 
     if (!result.success) {
         return res.status(400).json({
-            message: "Invalid map query parameters",
-            errors: result.error.issues
+            success: false,
+            message: "Invalid map boundaries.",
+            errors: result.error.flatten()
         });
     }
 
-    req.validatedMapQuery = result.data;
+    const { west, south, east, north } = result.data;
+
+    if (south >= north || west === east) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid geographical boundaries."
+        });
+    }
+
+    req.mapBounds = { west, south, east, north };
+
     next();
-}
+};
